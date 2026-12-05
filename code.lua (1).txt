@@ -1,203 +1,228 @@
 
--- XXTT FPS HUB V2
--- Made by @AYE10KUALT
+-- XXTT FPS HUB V3
+-- @AYE10KUALT
 
 local Players = game:GetService("Players")
 local UIS = game:GetService("UserInputService")
 local RunService = game:GetService("RunService")
 
 local player = Players.LocalPlayer
-local playerGui = player:WaitForChild("PlayerGui")
+local guiParent = player:WaitForChild("PlayerGui")
 
-local old = playerGui:FindFirstChild("xxttHubV2")
+local old = guiParent:FindFirstChild("XXTT_V3")
 if old then old:Destroy() end
 
-local blue = Color3.fromRGB(0,145,255)
-local dark = Color3.fromRGB(19,21,27)
-local panel = Color3.fromRGB(29,32,41)
-local white = Color3.fromRGB(240,243,255)
+local gui = Instance.new("ScreenGui")
+gui.Name = "XXTT_V3"
+gui.ResetOnSpawn = false
+gui.Parent = guiParent
 
-local function create(class, props, parent)
-    local obj = Instance.new(class)
-    for k,v in pairs(props) do
-        obj[k] = v
-    end
-    obj.Parent = parent
-    return obj
-end
+local main = Instance.new("Frame")
+main.Size = UDim2.fromOffset(350, 440)
+main.Position = UDim2.new(0.5,-175,0.5,-220)
+main.BackgroundColor3 = Color3.fromRGB(18,20,28)
+main.BorderSizePixel = 0
+main.Parent = gui
 
-local gui = create("ScreenGui", {
-    Name = "xxttHubV2",
-    ResetOnSpawn = false,
-    DisplayOrder = 100
-}, playerGui)
+Instance.new("UICorner",main).CornerRadius =
+    UDim.new(0,12)
 
-local main = create("Frame", {
-    Name = "Main",
-    Size = UDim2.fromOffset(310,340),
-    Position = UDim2.new(0.5,-155,0.5,-170),
-    BackgroundColor3 = dark,
-    BorderSizePixel = 0
-},gui)
+local stroke = Instance.new("UIStroke",main)
+stroke.Color = Color3.fromRGB(0,145,255)
+stroke.Thickness = 2
 
-create("UICorner", {
-    CornerRadius = UDim.new(0,12)
-},main)
+local header = Instance.new("TextLabel")
+header.Size = UDim2.new(1,0,0,48)
+header.BackgroundColor3 = Color3.fromRGB(27,32,43)
+header.Text = "XXTT FPS HUB V3"
+header.TextColor3 = Color3.new(1,1,1)
+header.Font = Enum.Font.GothamBold
+header.TextSize = 18
+header.Parent = main
 
-create("UIStroke", {
-    Color = blue,
-    Thickness = 1.5
-},main)
+local content = Instance.new("ScrollingFrame")
+content.Position = UDim2.fromOffset(10,60)
+content.Size = UDim2.new(1,-20,1,-70)
+content.BackgroundTransparency = 1
+content.BorderSizePixel = 0
+content.ScrollBarThickness = 4
+content.CanvasSize = UDim2.new(0,0,0,0)
+content.Parent = main
 
-local header = create("Frame", {
-    Size = UDim2.new(1,0,0,48),
-    BackgroundColor3 = panel,
-    BorderSizePixel = 0
-},main)
+local layout = Instance.new("UIListLayout")
+layout.Padding = UDim.new(0,8)
+layout.Parent = content
 
-create("UICorner", {
-    CornerRadius = UDim.new(0,12)
-},header)
+layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    content.CanvasSize = UDim2.new(
+        0,0,0,layout.AbsoluteContentSize.Y+10
+    )
+end)
+local settings = {
+    AimAssist = false,
+    ESP = false,
+    Noclip = false,
+    AimFOV = 120,
+    Sensitivity = 0.15
+}
 
-create("TextLabel", {
-    Size = UDim2.new(1,-100,1,0),
-    Position = UDim2.fromOffset(12,0),
-    BackgroundTransparency = 1,
-    Text = "XXTT FPS HUB",
-    TextColor3 = white,
-    Font = Enum.Font.GothamBold,
-    TextSize = 17,
-    TextXAlignment = Enum.TextXAlignment.Left
-},header)
+local function makeButton(name,callback)
+    local b = Instance.new("TextButton")
+    b.Size = UDim2.new(1,-5,0,40)
+    b.BackgroundColor3 = Color3.fromRGB(35,42,55)
+    b.TextColor3 = Color3.new(1,1,1)
+    b.Font = Enum.Font.GothamBold
+    b.TextSize = 14
+    b.Text = name
+    b.Parent = content
 
-local content = create("Frame", {
-    Size = UDim2.new(1,-20,1,-62),
-    Position = UDim2.fromOffset(10,55),
-    BackgroundTransparency = 1
-},main)
-
-create("UIListLayout", {
-    Padding = UDim.new(0,9),
-    SortOrder = Enum.SortOrder.LayoutOrder
-},content)
-local function label(text,height)
-    local l = create("TextLabel", {
-        Size = UDim2.new(1,0,0,height or 35),
-        BackgroundColor3 = panel,
-        Text = text,
-        TextColor3 = white,
-        Font = Enum.Font.Gotham,
-        TextSize = 13
-    },content)
-
-    create("UICorner", {
-        CornerRadius = UDim.new(0,7)
-    },l)
-
-    return l
-end
-
-local function button(text,callback)
-    local b = create("TextButton", {
-        Size = UDim2.new(1,0,0,38),
-        BackgroundColor3 = panel,
-        Text = text,
-        TextColor3 = white,
-        Font = Enum.Font.GothamBold,
-        TextSize = 13
-    },content)
-
-    create("UICorner", {
-        CornerRadius = UDim.new(0,7)
-    },b)
+    Instance.new("UICorner",b).CornerRadius =
+        UDim.new(0,8)
 
     b.Activated:Connect(callback)
     return b
 end
 
-local fpsLabel = label("FPS: calculating...")
-local pingLabel = label("PING: calculating...")
-local playerLabel = label("PLAYER: "..player.Name)
+local function toggle(name,key)
+    local b
 
-local showFPS = true
-local showPing = true
+    b = makeButton(name..": OFF",function()
+        settings[key] = not settings[key]
 
-button("Toggle FPS Counter",function()
-    showFPS = not showFPS
-    fpsLabel.Visible = showFPS
-end)
+        b.Text = name..": "..(
+            settings[key] and "ON" or "OFF"
+        )
 
-button("Toggle Ping Display",function()
-    showPing = not showPing
-    pingLabel.Visible = showPing
-end)
+        b.BackgroundColor3 = settings[key]
+            and Color3.fromRGB(0,110,190)
+            or Color3.fromRGB(35,42,55)
+    end)
 
-button("Reset Character",function()
-    local character = player.Character
-    local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+    return b
+end
 
-    if humanoid then
-        humanoid.Health = 0
+toggle("Aim Assist (training targets)","AimAssist")
+toggle("Player/NPC ESP","ESP")
+toggle("Noclip","Noclip")
+local function makeSlider(name,min,max,default,key)
+    local holder = Instance.new("Frame")
+    holder.Size = UDim2.new(1,-5,0,65)
+    holder.BackgroundColor3 = Color3.fromRGB(35,42,55)
+    holder.Parent = content
+
+    Instance.new("UICorner",holder).CornerRadius =
+        UDim.new(0,8)
+
+    local title = Instance.new("TextLabel")
+    title.Size = UDim2.new(1,0,0,28)
+    title.BackgroundTransparency = 1
+    title.TextColor3 = Color3.new(1,1,1)
+    title.Font = Enum.Font.Gotham
+    title.TextSize = 13
+    title.Text = name..": "..default
+    title.Parent = holder
+
+    local slider = Instance.new("TextButton")
+    slider.Position = UDim2.fromOffset(10,35)
+    slider.Size = UDim2.new(1,-20,0,20)
+    slider.BackgroundColor3 = Color3.fromRGB(0,145,255)
+    slider.Text = "Tap to adjust"
+    slider.TextColor3 = Color3.new(1,1,1)
+    slider.Parent = holder
+
+    local value = default
+
+    slider.Activated:Connect(function()
+        value = value + 10
+        if value > max then value = min end
+
+        settings[key] = value
+        title.Text = name..": "..value
+    end)
+
+    settings[key] = default
+end
+
+makeSlider("Aim FOV",20,360,120,"AimFOV")
+makeSlider("Sensitivity",10,100,15,"Sensitivity")
+local highlights = {}
+
+local function clearESP()
+    for object,highlight in pairs(highlights) do
+        highlight:Destroy()
     end
-end)
+    table.clear(highlights)
+end
 
-button("Recenter Window",function()
-    main.Position = UDim2.new(0.5,-155,0.5,-170)
-end)
+local function addESP(character)
+    if not character or character == player.Character then
+        return
+    end
 
-local close = create("TextButton", {
-    Size = UDim2.fromOffset(32,30),
-    Position = UDim2.new(1,-39,0,9),
-    BackgroundColor3 = Color3.fromRGB(180,55,65),
-    Text = "X",
-    TextColor3 = white,
-    Font = Enum.Font.GothamBold,
-    TextSize = 15
-},header)
+    if highlights[character] then return end
 
-local minimize = create("TextButton", {
-    Size = UDim2.fromOffset(32,30),
-    Position = UDim2.new(1,-76,0,9),
-    BackgroundColor3 = blue,
-    Text = "-",
-    TextColor3 = white,
-    Font = Enum.Font.GothamBold,
-    TextSize = 20
-},header)
+    local highlight = Instance.new("Highlight")
+    highlight.FillColor = Color3.fromRGB(0,145,255)
+    highlight.OutlineColor = Color3.new(1,1,1)
+    highlight.FillTransparency = 0.7
+    highlight.DepthMode = Enum.HighlightDepthMode.Occluded
+    highlight.Adornee = character
+    highlight.Parent = gui
 
-create("UICorner",{CornerRadius=UDim.new(0,7)},close)
-create("UICorner",{CornerRadius=UDim.new(0,7)},minimize)
+    highlights[character] = highlight
+end
 
-local reopen = create("TextButton", {
-    Size = UDim2.fromOffset(115,38),
-    Position = UDim2.new(0,15,0.5,0),
-    BackgroundColor3 = blue,
-    Text = "XXTT HUB",
-    TextColor3 = white,
-    Font = Enum.Font.GothamBold,
-    TextSize = 13,
-    Visible = false
-},gui)
+local function updateESP()
+    if not settings.ESP then
+        clearESP()
+        return
+    end
 
-create("UICorner",{CornerRadius=UDim.new(0,9)},reopen)
+    for _,other in ipairs(Players:GetPlayers()) do
+        if other ~= player then
+            addESP(other.Character)
+        end
+    end
 
-local minimized = false
+    local folder = workspace:FindFirstChild("TrainingNPCs")
+    if folder then
+        for _,npc in ipairs(folder:GetChildren()) do
+            if npc:IsA("Model") then
+                addESP(npc)
+            end
+        end
+    end
+end
+local noclipConnection
 
-minimize.Activated:Connect(function()
-    minimized = true
-    main.Visible = false
-    reopen.Visible = true
-end)
+local function setNoclip(enabled)
+    if noclipConnection then
+        noclipConnection:Disconnect()
+        noclipConnection = nil
+    end
 
-reopen.Activated:Connect(function()
-    minimized = false
-    main.Visible = true
-    reopen.Visible = false
-end)
+    if not enabled then return end
 
-close.Activated:Connect(function()
-    main.Visible = false
-    reopen.Visible = true
+    noclipConnection = RunService.Stepped:Connect(function()
+        local character = player.Character
+        if not character then return end
+
+        for _,part in ipairs(character:GetDescendants()) do
+            if part:IsA("BasePart") then
+                part.CanCollide = false
+            end
+        end
+    end)
+end
+
+local noclipButton = makeButton("Noclip: OFF",function()
+    settings.Noclip = not settings.Noclip
+
+    noclipButton.Text = settings.Noclip
+        and "Noclip: ON"
+        or "Noclip: OFF"
+
+    setNoclip(settings.Noclip)
 end)
 local dragging = false
 local dragStart
@@ -206,7 +231,6 @@ local startPosition
 header.InputBegan:Connect(function(input)
     if input.UserInputType == Enum.UserInputType.MouseButton1
     or input.UserInputType == Enum.UserInputType.Touch then
-
         dragging = true
         dragStart = input.Position
         startPosition = main.Position
@@ -218,7 +242,6 @@ UIS.InputChanged:Connect(function(input)
         input.UserInputType == Enum.UserInputType.MouseMovement
         or input.UserInputType == Enum.UserInputType.Touch
     ) then
-
         local delta = input.Position - dragStart
 
         main.Position = UDim2.new(
@@ -237,27 +260,15 @@ UIS.InputEnded:Connect(function(input)
     end
 end)
 
-local frames = 0
-local elapsed = 0
+RunService.Heartbeat:Connect(function()
+    updateESP()
+end)
 
-RunService.RenderStepped:Connect(function(dt)
-    frames += 1
-    elapsed += dt
-
-    if elapsed >= 1 then
-        fpsLabel.Text = "FPS: "..math.floor(frames/elapsed)
-
-        frames = 0
-        elapsed = 0
-    end
-
-    local success,ping = pcall(function()
-        return player:GetNetworkPing()
-    end)
-
-    if success then
-        pingLabel.Text = "PING: "..math.floor(ping*1000).." ms"
+player.CharacterAdded:Connect(function()
+    if settings.Noclip then
+        task.wait(1)
+        setNoclip(true)
     end
 end)
 
-print("[XXTT FPS HUB] V2 loaded!")
+print("XXTT FPS HUB V3 loaded!")
