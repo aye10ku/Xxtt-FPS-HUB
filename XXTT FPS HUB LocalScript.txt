@@ -1,0 +1,193 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- Remove old GUI on reload
+local existingGui = playerGui:FindFirstChild("XxttLocalHubGui")
+if existingGui then
+	existingGui:Destroy()
+end
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "XxttLocalHubGui"
+screenGui.ResetOnSpawn = false
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.Parent = playerGui
+
+-- Toggle button (touch + mouse friendly)
+local toggleBtn = Instance.new("TextButton")
+toggleBtn.Name = "ToggleBtn"
+toggleBtn.Size = UDim2.new(0, 124, 0, 38)
+toggleBtn.Position = UDim2.new(0, 14, 0, 14)
+toggleBtn.BackgroundColor3 = Color3.fromRGB(16, 20, 28)
+toggleBtn.TextColor3 = Color3.fromRGB(90, 220, 255)
+toggleBtn.Font = Enum.Font.GothamBold
+toggleBtn.TextSize = 13
+toggleBtn.Text = "XXTT LOCAL"
+toggleBtn.Parent = screenGui
+
+local toggleCorner = Instance.new("UICorner")
+toggleCorner.CornerRadius = UDim.new(0, 8)
+toggleCorner.Parent = toggleBtn
+
+-- Main window
+local panel = Instance.new("Frame")
+panel.Name = "MainPanel"
+panel.Size = UDim2.new(0, 300, 0, 226)
+panel.Position = UDim2.new(0, 14, 0, 60)
+panel.BackgroundColor3 = Color3.fromRGB(14, 16, 22)
+panel.Visible = true
+panel.Active = true
+panel.Draggable = true
+panel.Parent = screenGui
+
+local panelCorner = Instance.new("UICorner")
+panelCorner.CornerRadius = UDim.new(0, 10)
+panelCorner.Parent = panel
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -16, 0, 26)
+title.Position = UDim2.new(0, 8, 0, 6)
+title.BackgroundTransparency = 1
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Font = Enum.Font.GothamBold
+title.TextSize = 14
+title.TextColor3 = Color3.fromRGB(235, 242, 255)
+title.Text = "XXTT FPS HUB // LOCAL"
+title.Parent = panel
+
+local statsLabel = Instance.new("TextLabel")
+statsLabel.Size = UDim2.new(1, -16, 0, 24)
+statsLabel.Position = UDim2.new(0, 8, 0, 34)
+statsLabel.BackgroundColor3 = Color3.fromRGB(22, 28, 40)
+statsLabel.TextColor3 = Color3.fromRGB(115, 235, 255)
+statsLabel.Font = Enum.Font.Code
+statsLabel.TextSize = 12
+statsLabel.Text = "FPS: -- | Ping: -- ms | Speed: 16"
+statsLabel.Parent = panel
+
+local statsCorner = Instance.new("UICorner")
+statsCorner.CornerRadius = UDim.new(0, 6)
+statsCorner.Parent = statsLabel
+
+-- Local test state
+local walkSpeed = 16
+local jumpPower = 50
+local highFov = false
+
+local function applyStats(character)
+	local humanoid = character:WaitForChild("Humanoid", 5)
+	if humanoid then
+		humanoid.WalkSpeed = walkSpeed
+		if humanoid.UseJumpPower then
+			humanoid.JumpPower = jumpPower
+		else
+			humanoid.JumpHeight = 7.2
+		end
+	end
+end
+
+if player.Character then
+	task.spawn(applyStats, player.Character)
+end
+player.CharacterAdded:Connect(applyStats)
+
+local function makeButton(labelText, yPos, callback)
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(1, -16, 0, 36)
+	btn.Position = UDim2.new(0, 8, 0, yPos)
+	btn.BackgroundColor3 = Color3.fromRGB(26, 34, 52)
+	btn.TextColor3 = Color3.fromRGB(240, 246, 255)
+	btn.Font = Enum.Font.GothamSemibold
+	btn.TextSize = 12
+	btn.Text = labelText
+	btn.Parent = panel
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 6)
+	corner.Parent = btn
+
+	btn.MouseButton1Click:Connect(function()
+		callback(btn)
+	end)
+	return btn
+end
+
+local speedBtn = makeButton("Toggle WalkSpeed (16 / 32)", 66, function(btn)
+	walkSpeed = (walkSpeed == 16) and 32 or 16
+	if player.Character then
+		applyStats(player.Character)
+	end
+	btn.Text = "WalkSpeed: " .. tostring(walkSpeed)
+end)
+
+local fovBtn = makeButton("Toggle Camera FOV (70 / 95)", 108, function(btn)
+	highFov = not highFov
+	local cam = workspace.CurrentCamera
+	if cam then
+		cam.FieldOfView = highFov and 95 or 70
+	end
+	btn.Text = highFov and "Camera FOV: 95" or "Toggle Camera FOV (70 / 95)"
+end)
+
+makeButton("Reset All & Respawn", 150, function()
+	walkSpeed = 16
+	jumpPower = 50
+	highFov = false
+	speedBtn.Text = "Toggle WalkSpeed (16 / 32)"
+	fovBtn.Text = "Toggle Camera FOV (70 / 95)"
+
+	local cam = workspace.CurrentCamera
+	if cam then
+		cam.FieldOfView = 70
+	end
+
+	if player.Character then
+		local humanoid = player.Character:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			humanoid.Health = 0
+		end
+	end
+end)
+
+local hint = Instance.new("TextLabel")
+hint.Size = UDim2.new(1, -16, 0, 20)
+hint.Position = UDim2.new(0, 8, 0, 194)
+hint.BackgroundTransparency = 1
+hint.Font = Enum.Font.Gotham
+hint.TextSize = 11
+hint.TextColor3 = Color3.fromRGB(155, 170, 195)
+hint.Text = "Press RightShift or tap XXTT LOCAL"
+hint.Parent = panel
+
+toggleBtn.MouseButton1Click:Connect(function()
+	panel.Visible = not panel.Visible
+end)
+
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+	if gameProcessed then
+		return
+	end
+	if input.KeyCode == Enum.KeyCode.RightShift then
+		panel.Visible = not panel.Visible
+	end
+end)
+
+-- Update FPS and ping twice per second
+local frames = 0
+local elapsed = 0
+
+RunService.RenderStepped:Connect(function(dt)
+	frames += 1
+	elapsed += dt
+	if elapsed >= 0.5 then
+		local fps = math.round(frames / elapsed)
+		local pingMs = math.round(player:GetNetworkPing() * 2000)
+		statsLabel.Text = string.format("FPS: %d | Ping: %d ms | Speed: %d", fps, pingMs, walkSpeed)
+		frames = 0
+		elapsed = 0
+	end
+end)
