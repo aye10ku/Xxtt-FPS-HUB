@@ -1,0 +1,260 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local UserInputService = game:GetService("UserInputService")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- Clean up old GUI on reload
+local oldGui = playerGui:FindFirstChild("XxttStudioHubGui")
+if oldGui then
+	oldGui:Destroy()
+end
+
+local screenGui = Instance.new("ScreenGui")
+screenGui.Name = "XxttStudioHubGui"
+screenGui.ResetOnSpawn = false
+screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+screenGui.Parent = playerGui
+
+-- Toggle Button
+local toggleBtn = Instance.new("TextButton")
+toggleBtn.Name = "ToggleBtn"
+toggleBtn.Size = UDim2.new(0, 124, 0, 38)
+toggleBtn.Position = UDim2.new(0, 14, 0, 14)
+toggleBtn.BackgroundColor3 = Color3.fromRGB(16, 20, 28)
+toggleBtn.TextColor3 = Color3.fromRGB(90, 220, 255)
+toggleBtn.Font = Enum.Font.GothamBold
+toggleBtn.TextSize = 13
+toggleBtn.Text = "XXTT STUDIO"
+toggleBtn.Parent = screenGui
+
+local toggleCorner = Instance.new("UICorner")
+toggleCorner.CornerRadius = UDim.new(0, 8)
+toggleCorner.Parent = toggleBtn
+
+-- Main Panel
+local panel = Instance.new("Frame")
+panel.Name = "MainPanel"
+panel.Size = UDim2.new(0, 310, 0, 310)
+panel.Position = UDim2.new(0, 14, 0, 60)
+panel.BackgroundColor3 = Color3.fromRGB(14, 16, 22)
+panel.Visible = true
+panel.Active = true
+panel.Draggable = true
+panel.Parent = screenGui
+
+local panelCorner = Instance.new("UICorner")
+panelCorner.CornerRadius = UDim.new(0, 10)
+panelCorner.Parent = panel
+
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1, -16, 0, 26)
+title.Position = UDim2.new(0, 8, 0, 6)
+title.BackgroundTransparency = 1
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Font = Enum.Font.GothamBold
+title.TextSize = 14
+title.TextColor3 = Color3.fromRGB(235, 242, 255)
+title.Text = "XXTT FPS HUB // STUDIO TEST"
+title.Parent = panel
+
+local statsLabel = Instance.new("TextLabel")
+statsLabel.Size = UDim2.new(1, -16, 0, 24)
+statsLabel.Position = UDim2.new(0, 8, 0, 34)
+statsLabel.BackgroundColor3 = Color3.fromRGB(22, 28, 40)
+statsLabel.TextColor3 = Color3.fromRGB(115, 235, 255)
+statsLabel.Font = Enum.Font.Code
+statsLabel.TextSize = 12
+statsLabel.Text = "FPS: -- | Ping: -- ms | Target: None"
+statsLabel.Parent = panel
+
+local statsCorner = Instance.new("UICorner")
+statsCorner.CornerRadius = UDim.new(0, 6)
+statsCorner.Parent = statsLabel
+
+-- State
+local walkSpeed = 16
+local highFov = false
+local targetLockEnabled = false
+local autoFireEnabled = false
+local currentTargetName = "None"
+local lastFireTime = 0
+local FIRE_COOLDOWN = 0.2 -- seconds between auto-fire activations
+
+local function applyStats(character)
+	local humanoid = character:WaitForChild("Humanoid", 5)
+	if humanoid then
+		humanoid.WalkSpeed = walkSpeed
+	end
+end
+
+if player.Character then
+	task.spawn(applyStats, player.Character)
+end
+player.CharacterAdded:Connect(applyStats)
+
+-- Find nearest valid target character (other players or NPCs with a Humanoid)
+local function getNearestTarget(maxDistance)
+	local myChar = player.Character
+	local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
+	if not myRoot then
+		return nil
+	end
+
+	local closestHead = nil
+	local closestDist = maxDistance or 150
+
+	for _, obj in ipairs(workspace:GetDescendants()) do
+		if obj:IsA("Model") and obj ~= myChar then
+			local hum = obj:FindFirstChildOfClass("Humanoid")
+			local head = obj:FindFirstChild("Head")
+			if hum and hum.Health > 0 and head then
+				local dist = (head.Position - myRoot.Position).Magnitude
+				if dist < closestDist then
+					closestDist = dist
+					closestHead = head
+				end
+			end
+		end
+	end
+
+	return closestHead
+end
+
+-- Helper to build buttons
+local function makeButton(text, yPos, onClick)
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(1, -16, 0, 34)
+	btn.Position = UDim2.new(0, 8, 0, yPos)
+	btn.BackgroundColor3 = Color3.fromRGB(26, 34, 52)
+	btn.TextColor3 = Color3.fromRGB(240, 246, 255)
+	btn.Font = Enum.Font.GothamSemibold
+	btn.TextSize = 12
+	btn.Text = text
+	btn.Parent = panel
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 6)
+	corner.Parent = btn
+
+	btn.MouseButton1Click:Connect(function()
+		onClick(btn)
+	end)
+	return btn
+end
+
+local lockBtn = makeButton("Target Camera Lock: OFF", 66, function(btn)
+	targetLockEnabled = not targetLockEnabled
+	btn.Text = targetLockEnabled and "Target Camera Lock: ON" or "Target Camera Lock: OFF"
+	btn.BackgroundColor3 = targetLockEnabled and Color3.fromRGB(35, 95, 160) or Color3.fromRGB(26, 34, 52)
+end)
+
+local autoFireBtn = makeButton("Auto-Fire Equipped Tool: OFF", 106, function(btn)
+	autoFireEnabled = not autoFireEnabled
+	btn.Text = autoFireEnabled and "Auto-Fire Equipped Tool: ON" or "Auto-Fire Equipped Tool: OFF"
+	btn.BackgroundColor3 = autoFireEnabled and Color3.fromRGB(35, 95, 160) or Color3.fromRGB(26, 34, 52)
+end)
+
+local speedBtn = makeButton("WalkSpeed: 16 (Tap to toggle 32)", 146, function(btn)
+	walkSpeed = (walkSpeed == 16) and 32 or 16
+	if player.Character then
+		applyStats(player.Character)
+	end
+	btn.Text = "WalkSpeed: " .. tostring(walkSpeed)
+end)
+
+local fovBtn = makeButton("Camera FOV: 70 (Tap to toggle 95)", 186, function(btn)
+	highFov = not highFov
+	local cam = workspace.CurrentCamera
+	if cam then
+		cam.FieldOfView = highFov and 95 or 70
+	end
+	btn.Text = highFov and "Camera FOV: 95" or "Camera FOV: 70"
+end)
+
+makeButton("Reset All & Respawn", 226, function()
+	targetLockEnabled = false
+	autoFireEnabled = false
+	walkSpeed = 16
+	highFov = false
+
+	lockBtn.Text = "Target Camera Lock: OFF"
+	lockBtn.BackgroundColor3 = Color3.fromRGB(26, 34, 52)
+	autoFireBtn.Text = "Auto-Fire Equipped Tool: OFF"
+	autoFireBtn.BackgroundColor3 = Color3.fromRGB(26, 34, 52)
+	speedBtn.Text = "WalkSpeed: 16 (Tap to toggle 32)"
+	fovBtn.Text = "Camera FOV: 70 (Tap to toggle 95)"
+
+	local cam = workspace.CurrentCamera
+	if cam then
+		cam.FieldOfView = 70
+	end
+
+	if player.Character then
+		local hum = player.Character:FindFirstChildOfClass("Humanoid")
+		if hum then
+			hum.Health = 0
+		end
+	end
+end)
+
+local note = Instance.new("TextLabel")
+note.Size = UDim2.new(1, -16, 0, 22)
+note.Position = UDim2.new(0, 8, 0, 270)
+note.BackgroundTransparency = 1
+note.Font = Enum.Font.Gotham
+note.TextSize = 11
+note.TextColor3 = Color3.fromRGB(155, 170, 195)
+note.Text = "Locks onto nearest Humanoid | Fires equipped Tool"
+note.Parent = panel
+
+toggleBtn.MouseButton1Click:Connect(function()
+	panel.Visible = not panel.Visible
+end)
+
+UserInputService.InputBegan:Connect(function(input, processed)
+	if processed then return end
+	if input.KeyCode == Enum.KeyCode.RightShift then
+		panel.Visible = not panel.Visible
+	end
+end)
+
+-- Main Loop: Camera Assist, Auto-Activate Tool, & FPS/Ping
+local frames = 0
+local elapsed = 0
+
+RunService.RenderStepped:Connect(function(dt)
+	frames += 1
+	elapsed += dt
+
+	local targetHead = (targetLockEnabled or autoFireEnabled) and getNearestTarget(150) or nil
+	currentTargetName = targetHead and targetHead.Parent.Name or "None"
+
+	-- Smooth camera lock onto nearest target's Head
+	if targetLockEnabled and targetHead then
+		local cam = workspace.CurrentCamera
+		if cam then
+			local desired = CFrame.lookAt(cam.CFrame.Position, targetHead.Position)
+			cam.CFrame = cam.CFrame:Lerp(desired, math.clamp(dt * 12, 0, 1))
+		end
+	end
+
+	-- Auto-activate your equipped Roblox Tool when a target is in range
+	if autoFireEnabled and targetHead and (os.clock() - lastFireTime) >= FIRE_COOLDOWN then
+		local char = player.Character
+		local equippedTool = char and char:FindFirstChildOfClass("Tool")
+		if equippedTool then
+			lastFireTime = os.clock()
+			equippedTool:Activate()
+		end
+	end
+
+	if elapsed >= 0.5 then
+		local fps = math.round(frames / elapsed)
+		local ping = math.round(player:GetNetworkPing() * 2000)
+		statsLabel.Text = string.format("FPS: %d | Ping: %d ms | %s", fps, ping, currentTargetName)
+		frames = 0
+		elapsed = 0
+	end
+end)
