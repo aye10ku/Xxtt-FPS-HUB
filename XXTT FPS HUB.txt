@@ -24,7 +24,7 @@ toggleBtn.BackgroundColor3 = Color3.fromRGB(16, 20, 28)
 toggleBtn.TextColor3 = Color3.fromRGB(90, 220, 255)
 toggleBtn.Font = Enum.Font.GothamBold
 toggleBtn.TextSize = 13
-toggleBtn.Text = "XXTT STUDIO"
+toggleBtn.Text = "XXTT"
 toggleBtn.Parent = screenGui
 
 local toggleCorner = Instance.new("UICorner")
@@ -33,7 +33,7 @@ toggleCorner.Parent = toggleBtn
 
 local panel = Instance.new("Frame")
 panel.Name = "MainPanel"
-panel.Size = UDim2.new(0, 310, 0, 310)
+panel.Size = UDim2.new(0, 310, 0, 270)
 panel.Position = UDim2.new(0, 14, 0, 60)
 panel.BackgroundColor3 = Color3.fromRGB(14, 16, 22)
 panel.Visible = true
@@ -53,7 +53,7 @@ title.TextXAlignment = Enum.TextXAlignment.Left
 title.Font = Enum.Font.GothamBold
 title.TextSize = 14
 title.TextColor3 = Color3.fromRGB(235, 242, 255)
-title.Text = "XXTT FPS HUB // STUDIO"
+title.Text = "XXTT FPS HUB // V4"
 title.Parent = panel
 
 local statsLabel = Instance.new("TextLabel")
@@ -73,10 +73,7 @@ statsCorner.Parent = statsLabel
 local walkSpeed = 16
 local highFov = false
 local targetLockEnabled = false
-local autoFireEnabled = false
 local currentTargetName = "None"
-local lastFireTime = 0
-local FIRE_COOLDOWN = 0.2
 
 local function applyStats(character)
 	if not character then
@@ -147,13 +144,7 @@ local lockBtn = makeButton("Target Camera Lock: OFF", 66, function(btn)
 	btn.BackgroundColor3 = targetLockEnabled and Color3.fromRGB(35, 95, 160) or Color3.fromRGB(26, 34, 52)
 end)
 
-local autoFireBtn = makeButton("Auto-Fire Gun: OFF", 106, function(btn)
-	autoFireEnabled = not autoFireEnabled
-	btn.Text = autoFireEnabled and "Auto-Fire Gun: ON" or "Auto-Fire Gun: OFF"
-	btn.BackgroundColor3 = autoFireEnabled and Color3.fromRGB(35, 95, 160) or Color3.fromRGB(26, 34, 52)
-end)
-
-local speedBtn = makeButton("WalkSpeed: 16 (Tap to toggle 32)", 146, function(btn)
+local speedBtn = makeButton("WalkSpeed: 16 (Tap to toggle 32)", 106, function(btn)
 	walkSpeed = (walkSpeed == 16) and 32 or 16
 	if player.Character then
 		applyStats(player.Character)
@@ -161,7 +152,7 @@ local speedBtn = makeButton("WalkSpeed: 16 (Tap to toggle 32)", 146, function(bt
 	btn.Text = "WalkSpeed: " .. tostring(walkSpeed)
 end)
 
-local fovBtn = makeButton("Camera FOV: 70 (Tap to toggle 95)", 186, function(btn)
+local fovBtn = makeButton("Camera FOV: 70 (Tap to toggle 95)", 146, function(btn)
 	highFov = not highFov
 	local cam = workspace.CurrentCamera
 	if cam then
@@ -170,16 +161,13 @@ local fovBtn = makeButton("Camera FOV: 70 (Tap to toggle 95)", 186, function(btn
 	btn.Text = highFov and "Camera FOV: 95" or "Camera FOV: 70"
 end)
 
-makeButton("Reset All & Respawn", 226, function()
+makeButton("Reset All & Respawn", 186, function()
 	targetLockEnabled = false
-	autoFireEnabled = false
 	walkSpeed = 16
 	highFov = false
 
 	lockBtn.Text = "Target Camera Lock: OFF"
 	lockBtn.BackgroundColor3 = Color3.fromRGB(26, 34, 52)
-	autoFireBtn.Text = "Auto-Fire Gun: OFF"
-	autoFireBtn.BackgroundColor3 = Color3.fromRGB(26, 34, 52)
 	speedBtn.Text = "WalkSpeed: 16 (Tap to toggle 32)"
 	fovBtn.Text = "Camera FOV: 70 (Tap to toggle 95)"
 
@@ -197,12 +185,12 @@ end)
 
 local note = Instance.new("TextLabel")
 note.Size = UDim2.new(1, -16, 0, 22)
-note.Position = UDim2.new(0, 8, 0, 270)
+note.Position = UDim2.new(0, 8, 0, 232)
 note.BackgroundTransparency = 1
 note.Font = Enum.Font.Gotham
 note.TextSize = 11
 note.TextColor3 = Color3.fromRGB(155, 170, 195)
-note.Text = "Studio-safe target lock & tool activation"
+note.Text = "Studio camera lock & movement controls"
 note.Parent = panel
 
 toggleBtn.MouseButton1Click:Connect(function()
@@ -225,28 +213,14 @@ RunService.RenderStepped:Connect(function(dt)
 	frames += 1
 	elapsed += dt
 
-	local targetHead = (targetLockEnabled or autoFireEnabled) and getNearestTarget(180) or nil
+	local targetHead = targetLockEnabled and getNearestTarget(180) or nil
 	currentTargetName = (targetHead and targetHead.Parent) and targetHead.Parent.Name or "None"
 
-	-- 1. Camera lock only runs when toggled ON and a valid target exists
 	if targetLockEnabled and targetHead then
 		local cam = workspace.CurrentCamera
 		if cam then
 			local desired = CFrame.lookAt(cam.CFrame.Position, targetHead.Position)
 			cam.CFrame = cam.CFrame:Lerp(desired, math.clamp(dt * 12, 0, 1))
-		end
-	end
-
-	-- 2. Auto-fire runs on its own cooldown when a living target is found and a Tool is equipped
-	if autoFireEnabled and targetHead and targetHead.Parent then
-		local targetHum = targetHead.Parent:FindFirstChildOfClass("Humanoid")
-		if targetHum and targetHum.Health > 0 and (os.clock() - lastFireTime) >= FIRE_COOLDOWN then
-			local char = player.Character
-			local equippedTool = char and char:FindFirstChildOfClass("Tool")
-			if equippedTool and equippedTool.Enabled then
-				lastFireTime = os.clock()
-				equippedTool:Activate()
-			end
 		end
 	end
 
