@@ -1,7 +1,6 @@
 local Players = game:GetService("Players")
 local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
-local VirtualInputManager = pcall(function() return game:GetService("VirtualInputManager") end) and game:GetService("VirtualInputManager") or nil
 
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
@@ -25,7 +24,7 @@ toggleBtn.BackgroundColor3 = Color3.fromRGB(16, 20, 28)
 toggleBtn.TextColor3 = Color3.fromRGB(90, 220, 255)
 toggleBtn.Font = Enum.Font.GothamBold
 toggleBtn.TextSize = 13
-toggleBtn.Text = "XXTT"
+toggleBtn.Text = "XXTT STUDIO"
 toggleBtn.Parent = screenGui
 
 local toggleCorner = Instance.new("UICorner")
@@ -54,7 +53,7 @@ title.TextXAlignment = Enum.TextXAlignment.Left
 title.Font = Enum.Font.GothamBold
 title.TextSize = 14
 title.TextColor3 = Color3.fromRGB(235, 242, 255)
-title.Text = "XXTT FPS HUB"
+title.Text = "XXTT FPS HUB // STUDIO SAFE"
 title.Parent = panel
 
 local statsLabel = Instance.new("TextLabel")
@@ -64,7 +63,7 @@ statsLabel.BackgroundColor3 = Color3.fromRGB(22, 28, 40)
 statsLabel.TextColor3 = Color3.fromRGB(115, 235, 255)
 statsLabel.Font = Enum.Font.Code
 statsLabel.TextSize = 12
-statsLabel.Text = "FPS: -- | Ping: -- ms | Target: None"
+statsLabel.Text = "FPS: -- | Ping: -- ms | None"
 statsLabel.Parent = panel
 
 local statsCorner = Instance.new("UICorner")
@@ -77,10 +76,13 @@ local targetLockEnabled = false
 local autoFireEnabled = false
 local currentTargetName = "None"
 local lastFireTime = 0
-local FIRE_COOLDOWN = 0.18
+local FIRE_COOLDOWN = 0.2
 
 local function applyStats(character)
-	local humanoid = character:WaitForChild("Humanoid", 5)
+	if not character then
+		return
+	end
+	local humanoid = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 5)
 	if humanoid then
 		humanoid.WalkSpeed = walkSpeed
 	end
@@ -93,8 +95,11 @@ player.CharacterAdded:Connect(applyStats)
 
 local function getNearestTarget(maxDistance)
 	local myChar = player.Character
-	local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
-	if not myRoot then
+	if not myChar then
+		return nil
+	end
+	local myRoot = myChar:FindFirstChild("HumanoidRootPart")
+	if not myRoot or not myRoot:IsA("BasePart") then
 		return nil
 	end
 
@@ -105,7 +110,7 @@ local function getNearestTarget(maxDistance)
 		if obj:IsA("Model") and obj ~= myChar then
 			local hum = obj:FindFirstChildOfClass("Humanoid")
 			local head = obj:FindFirstChild("Head")
-			if hum and hum.Health > 0 and head then
+			if hum and hum.Health > 0 and head and head:IsA("BasePart") then
 				local dist = (head.Position - myRoot.Position).Magnitude
 				if dist < closestDist then
 					closestDist = dist
@@ -118,36 +123,21 @@ local function getNearestTarget(maxDistance)
 	return closestHead
 end
 
--- Universal trigger for free-model guns
 local function fireEquippedGun(tool, targetHead)
-	if not tool or not targetHead then
+	if not tool or not tool:IsA("Tool") or not targetHead or not targetHead.Parent then
 		return
 	end
 
-	-- 1. Standard Tool.Activated hook
 	pcall(function()
 		tool:Activate()
 	end)
 
-	-- 2. RemoteEvents inside the Tool (common in free-model guns)
 	for _, desc in ipairs(tool:GetDescendants()) do
 		if desc:IsA("RemoteEvent") then
 			pcall(function()
 				desc:FireServer(targetHead.Position, targetHead)
 			end)
 		end
-	end
-
-	-- 3. Left-click input fallback for guns listening to Mouse / UserInputService
-	if VirtualInputManager then
-		local cam = workspace.CurrentCamera
-		local pos = cam and Vector2.new(cam.ViewportSize.X * 0.5, cam.ViewportSize.Y * 0.5) or Vector2.new(500, 500)
-		pcall(function()
-			VirtualInputManager:SendMouseButtonEvent(pos.X, pos.Y, 0, true, game, 1)
-			task.delay(0.03, function()
-				VirtualInputManager:SendMouseButtonEvent(pos.X, pos.Y, 0, false, game, 1)
-			end)
-		end)
 	end
 end
 
@@ -219,11 +209,10 @@ makeButton("Reset All & Respawn", 226, function()
 		cam.FieldOfView = 70
 	end
 
-	if player.Character then
-		local hum = player.Character:FindFirstChildOfClass("Humanoid")
-		if hum then
-			hum.Health = 0
-		end
+	local char = player.Character
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if hum then
+		hum.Health = 0
 	end
 end)
 
@@ -234,7 +223,7 @@ note.BackgroundTransparency = 1
 note.Font = Enum.Font.Gotham
 note.TextSize = 11
 note.TextColor3 = Color3.fromRGB(155, 170, 195)
-note.Text = "Uses Tool:Activate + Remotes + Click input"
+note.Text = "Studio-safe target lock & tool activation"
 note.Parent = panel
 
 toggleBtn.MouseButton1Click:Connect(function()
@@ -242,7 +231,9 @@ toggleBtn.MouseButton1Click:Connect(function()
 end)
 
 UserInputService.InputBegan:Connect(function(input, processed)
-	if processed then return end
+	if processed then
+		return
+	end
 	if input.KeyCode == Enum.KeyCode.RightShift then
 		panel.Visible = not panel.Visible
 	end
@@ -256,13 +247,13 @@ RunService.RenderStepped:Connect(function(dt)
 	elapsed += dt
 
 	local targetHead = (targetLockEnabled or autoFireEnabled) and getNearestTarget(180) or nil
-	currentTargetName = targetHead and targetHead.Parent.Name or "None"
+	currentTargetName = (targetHead and targetHead.Parent) and targetHead.Parent.Name or "None"
 
 	if targetLockEnabled and targetHead then
 		local cam = workspace.CurrentCamera
 		if cam then
 			local desired = CFrame.lookAt(cam.CFrame.Position, targetHead.Position)
-			cam.CFrame = cam.CFrame:Lerp(desired, math.clamp(dt * 14, 0, 1))
+			cam.CFrame = cam.CFrame:Lerp(desired, math.clamp(dt * 12, 0, 1))
 		end
 	end
 
@@ -277,8 +268,10 @@ RunService.RenderStepped:Connect(function(dt)
 
 	if elapsed >= 0.5 then
 		local fps = math.round(frames / elapsed)
-		local ping = math.round(player:GetNetworkPing() * 2000)
-		statsLabel.Text = string.format("FPS: %d | Ping: %d ms | %s", fps, ping, currentTargetName)
+		local pingOk, pingMs = pcall(function()
+			return math.round(player:GetNetworkPing() * 2000)
+		end)
+		statsLabel.Text = string.format("FPS: %d | Ping: %d ms | %s", fps, pingOk and pingMs or 0, currentTargetName)
 		frames = 0
 		elapsed = 0
 	end
