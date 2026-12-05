@@ -25,7 +25,7 @@ toggleBtn.BackgroundColor3 = Color3.fromRGB(16, 20, 28)
 toggleBtn.TextColor3 = Color3.fromRGB(90, 220, 255)
 toggleBtn.Font = Enum.Font.GothamBold
 toggleBtn.TextSize = 13
-toggleBtn.Text = "XXTT STUDIO"
+toggleBtn.Text = "XXTT"
 toggleBtn.Parent = screenGui
 
 local toggleCorner = Instance.new("UICorner")
@@ -54,7 +54,7 @@ title.TextXAlignment = Enum.TextXAlignment.Left
 title.Font = Enum.Font.GothamBold
 title.TextSize = 14
 title.TextColor3 = Color3.fromRGB(235, 242, 255)
-title.Text = "XXTT FPS HUB // UNIVERSAL GUN TEST"
+title.Text = "XXTT FPS HUB"
 title.Parent = panel
 
 local statsLabel = Instance.new("TextLabel")
