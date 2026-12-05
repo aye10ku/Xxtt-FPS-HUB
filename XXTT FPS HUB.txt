@@ -28,7 +28,7 @@ toggleBtn.Text = "XXTT STUDIO"
 toggleBtn.Parent = screenGui
 
 local toggleCorner = Instance.new("UICorner")
-toggleCorner.CornerRadius = UDim2.new(0, 8)
+toggleCorner.CornerRadius = UDim.new(0, 8)
 toggleCorner.Parent = toggleBtn
 
 local panel = Instance.new("Frame")
@@ -42,7 +42,7 @@ panel.Draggable = true
 panel.Parent = screenGui
 
 local panelCorner = Instance.new("UICorner")
-panelCorner.CornerRadius = UDim2.new(0, 10)
+panelCorner.CornerRadius = UDim.new(0, 10)
 panelCorner.Parent = panel
 
 local title = Instance.new("TextLabel")
@@ -53,7 +53,7 @@ title.TextXAlignment = Enum.TextXAlignment.Left
 title.Font = Enum.Font.GothamBold
 title.TextSize = 14
 title.TextColor3 = Color3.fromRGB(235, 242, 255)
-title.Text = "XXTT FPS HUB // STUDIO SAFE"
+title.Text = "XXTT FPS HUB // STUDIO"
 title.Parent = panel
 
 local statsLabel = Instance.new("TextLabel")
@@ -67,7 +67,7 @@ statsLabel.Text = "FPS: -- | Ping: -- ms | None"
 statsLabel.Parent = panel
 
 local statsCorner = Instance.new("UICorner")
-statsCorner.CornerRadius = UDim2.new(0, 6)
+statsCorner.CornerRadius = UDim.new(0, 6)
 statsCorner.Parent = statsLabel
 
 local walkSpeed = 16
@@ -95,10 +95,7 @@ player.CharacterAdded:Connect(applyStats)
 
 local function getNearestTarget(maxDistance)
 	local myChar = player.Character
-	if not myChar then
-		return nil
-	end
-	local myRoot = myChar:FindFirstChild("HumanoidRootPart")
+	local myRoot = myChar and myChar:FindFirstChild("HumanoidRootPart")
 	if not myRoot or not myRoot:IsA("BasePart") then
 		return nil
 	end
@@ -123,24 +120,6 @@ local function getNearestTarget(maxDistance)
 	return closestHead
 end
 
-local function fireEquippedGun(tool, targetHead)
-	if not tool or not tool:IsA("Tool") or not targetHead or not targetHead.Parent then
-		return
-	end
-
-	pcall(function()
-		tool:Activate()
-	end)
-
-	for _, desc in ipairs(tool:GetDescendants()) do
-		if desc:IsA("RemoteEvent") then
-			pcall(function()
-				desc:FireServer(targetHead.Position, targetHead)
-			end)
-		end
-	end
-end
-
 local function makeButton(text, yPos, onClick)
 	local btn = Instance.new("TextButton")
 	btn.Size = UDim2.new(1, -16, 0, 34)
@@ -153,7 +132,7 @@ local function makeButton(text, yPos, onClick)
 	btn.Parent = panel
 
 	local corner = Instance.new("UICorner")
-	corner.CornerRadius = UDim2.new(0, 6)
+	corner.CornerRadius = UDim.new(0, 6)
 	corner.Parent = btn
 
 	btn.MouseButton1Click:Connect(function()
@@ -249,6 +228,7 @@ RunService.RenderStepped:Connect(function(dt)
 	local targetHead = (targetLockEnabled or autoFireEnabled) and getNearestTarget(180) or nil
 	currentTargetName = (targetHead and targetHead.Parent) and targetHead.Parent.Name or "None"
 
+	-- 1. Camera lock only runs when toggled ON and a valid target exists
 	if targetLockEnabled and targetHead then
 		local cam = workspace.CurrentCamera
 		if cam then
@@ -257,12 +237,16 @@ RunService.RenderStepped:Connect(function(dt)
 		end
 	end
 
-	if autoFireEnabled and targetHead and (os.clock() - lastFireTime) >= FIRE_COOLDOWN then
-		local char = player.Character
-		local equippedTool = char and char:FindFirstChildOfClass("Tool")
-		if equippedTool then
-			lastFireTime = os.clock()
-			fireEquippedGun(equippedTool, targetHead)
+	-- 2. Auto-fire runs on its own cooldown when a living target is found and a Tool is equipped
+	if autoFireEnabled and targetHead and targetHead.Parent then
+		local targetHum = targetHead.Parent:FindFirstChildOfClass("Humanoid")
+		if targetHum and targetHum.Health > 0 and (os.clock() - lastFireTime) >= FIRE_COOLDOWN then
+			local char = player.Character
+			local equippedTool = char and char:FindFirstChildOfClass("Tool")
+			if equippedTool and equippedTool.Enabled then
+				lastFireTime = os.clock()
+				equippedTool:Activate()
+			end
 		end
 	end
 
