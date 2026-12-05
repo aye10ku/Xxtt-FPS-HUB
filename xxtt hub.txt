@@ -1,0 +1,110 @@
+    -- ==========================================
+    -- xxtt FPS HUB - ULTIMATE FPS EXPLOIT
+    -- MADE BY @AYE10KUALT
+    -- ==========================================
+    
+    -- Hide from basic anti-cheat checks
+    local env = getgenv()
+    env[script.Name] = true
+    
+    -- Rainbow Color Function
+    function getRainbowColor()
+        local hue = (tick() * 50) % 360
+        return Color3.fromHSV(hue / 360, 1, 1)
+    end
+    
+    -- UI Setup
+    local Player = game.Players.LocalPlayer
+    local Mouse = Player:GetMouse()
+    local Character = Player.Character or Player.CharacterAdded:Wait()
+    local Humanoid = Character:FindFirstChild("Humanoid")
+    local RootPart = Character:FindFirstChild("HumanoidRootPart")
+    
+    if not RootPart or not Humanoid then
+        warn("xxtt FPS HUB: Wait for character to load...")
+        Character.ChildAdded:Wait()
+        RootPart = Character:FindFirstChild("HumanoidRootPart")
+        Humanoid = Character:FindFirstChild("Humanoid")
+    end
+    
+    -- Fly Mode Variables
+    local FlyEnabled = false
+    local FlySpeed = 50
+    local Keybind = Enum.KeyCode.F -- Press F to toggle fly
+    
+    -- Create a simple GUI to show status
+    local ScreenGui = Instance.new("ScreenGui")
+    ScreenGui.Name = "xxttFPSHubUI"
+    ScreenGui.ResetOnSpawn = false
+    ScreenGui.Parent = Player:WaitForChild("PlayerGui")
+    
+    local Frame = Instance.new("Frame")
+    Frame.Name = "StatusFrame"
+    Frame.Size = UDim2.new(0, 200, 0, 40)
+    Frame.Position = UDim2.new(0.5, -100, 0, 10)
+    Frame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    Frame.BorderSizePixel = 2
+    Frame.BorderColor3 = getRainbowColor()
+    Frame.Parent = ScreenGui
+    
+    local Label = Instance.new("TextLabel")
+    Label.Name = "StatusLabel"
+    Label.Size = UDim2.new(1, 0, 1, 0)
+    Label.BackgroundTransparency = 1
+    Label.Text = "xxtt FPS HUB | MADE BY @AYE10KUALT"
+    Label.TextColor3 = getRainbowColor()
+    Label.TextSize = 14
+    Label.Font = Enum.Font.GothamBold
+    Label.Parent = Frame
+    
+    -- Rainbow Loop for UI
+    spawn(function()
+        while true do
+            wait(0.05)
+            Frame.BorderColor3 = getRainbowColor()
+            Label.TextColor3 = getRainbowColor()
+        end
+    end)
+    
+    -- Fly Logic
+    spawn(function()
+        while true do
+            wait(0.1)
+    
+            -- Toggle Fly on Key Press
+            if UserInputService:IsKeyDown(Keybind) and not env.xxtt_Fly_Toggled then
+                FlyEnabled = not FlyEnabled
+                env.xxtt_Fly_Toggled = true
+                Label.Text = FlyEnabled and "FLYING: ON" or "FLYING: OFF"
+            elseif not UserInputService:IsKeyDown(Keybind) then
+                env.xxtt_Fly_Toggled = false
+            end
+    
+            if FlyEnabled and RootPart then
+                -- Apply Velocity for Flying
+                local BodyVelocity = RootPart:FindFirstChild("BodyVelocity") or Instance.new("BodyVelocity")
+                BodyVelocity.Name = "xxtt_BodyVelocity"
+                BodyVelocity.MaxForce = Vector3.new(10000, 10000, 10000)
+                BodyVelocity.Velocity = Mouse.Hit.LookVector * FlySpeed
+                BodyVelocity.Parent = RootPart
+    
+                -- Disable Gravity
+                RootPart.AssemblyLinearVelocity = Vector3.new(0,0,0)
+                RootPart.Anchored = false
+            else
+                -- Remove Fly Physics
+                local BodyVelocity = RootPart:FindFirstChild("xxtt_BodyVelocity")
+                if BodyVelocity then
+                    BodyVelocity:Destroy()
+                end
+            end
+        end
+    end)
+    
+    -- Chat Message Confirmation
+    wait(1)
+    print("========================================")
+    print("xxtt FPS HUB Loaded Successfully!")
+    print("MADE BY @AYE10KUALT")
+    print("Press F to Toggle Fly Mode")
+    print("========================================")
